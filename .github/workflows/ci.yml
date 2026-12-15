@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js for Newman
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Lint with ruff
+        run: ruff check src tests
+
+      - name: Static security scan with bandit
+        run: bandit -r src -c pyproject.toml
+
+      - name: Run pytest with coverage gate
+        run: pytest --cov=pgvector_rls_rag_kit --cov-report=term-missing --cov-fail-under=85
+
+      - name: Run live Postman/Newman isolation suite
+        env:
+          RAG_BACKEND: memory
+          TENANT_A_ID: 11111111-1111-4111-8111-111111111111
+          TENANT_A_TOKEN: replace-with-local-tenant-a-token
+          TENANT_B_ID: 22222222-2222-4222-8222-222222222222
+          TENANT_B_TOKEN: replace-with-local-tenant-b-token
+          EMBEDDING_PROVIDER: deterministic
+          EMBEDDING_DIMENSIONS: "8"
+        run: |
+          uvicorn pgvector_rls_rag_kit.app:app --host 127.0.0.1 --port 8000 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+          npx --yes newman run postman/collection.json -e postman/env.example.json
