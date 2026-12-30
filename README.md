@@ -1,5 +1,7 @@
 # pgvector-rls-rag-kit
 
+![pgvector FORCE RLS Demo](docs/demo_pgvector_rls.gif)
+
 Multi-tenant Retrieval-Augmented Generation (RAG) reference API built with FastAPI, PostgreSQL `pgvector`, fail-closed `FORCE ROW LEVEL SECURITY`, and an automated Postman v12 / Newman security suite.
 
 Every tenant request binds a verified bearer credential to a single tenant UUID, scans untrusted text for SQL and prompt injection payloads, opens a transaction scoped via `set_config('app.tenant_id', %s, true)`, and queries an HNSW cosine index guarded by database-enforced `FORCE RLS`.
