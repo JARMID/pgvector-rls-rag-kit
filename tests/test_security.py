@@ -168,3 +168,9 @@ def test_sanitize_metadata_valid_and_rejected() -> None:
 
     with pytest.raises(SecurityPolicyError):
         sanitize_metadata({"bad_list": [{"nested": "dict"}]})
+
+    with pytest.raises(SecurityPolicyError):
+        sanitize_metadata({"score": float("nan")})
+
+    with pytest.raises(SecurityPolicyError):
+        sanitize_metadata({"scores": [1.0, float("inf")]})

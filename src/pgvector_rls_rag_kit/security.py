@@ -395,6 +395,11 @@ def sanitize_metadata(
                         ).sanitized
                     )
                 elif isinstance(item, (int, float, bool)) or item is None:
+                    if isinstance(item, float) and not math.isfinite(item):
+                        raise SecurityPolicyError(
+                            "Non-finite float values are not permitted in metadata",
+                            error_code="INVALID_METADATA",
+                        )
                     sanitized_items.append(item)
                 else:
                     raise SecurityPolicyError(
@@ -403,6 +408,11 @@ def sanitize_metadata(
                     )
             cleaned[safe_key] = sanitized_items
         elif isinstance(value, (int, float, bool)) or value is None:
+            if isinstance(value, float) and not math.isfinite(value):
+                raise SecurityPolicyError(
+                    "Non-finite float values are not permitted in metadata",
+                    error_code="INVALID_METADATA",
+                )
             cleaned[safe_key] = value
         else:
             raise SecurityPolicyError(
